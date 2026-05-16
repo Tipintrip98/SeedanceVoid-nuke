@@ -1,0 +1,35 @@
+{
+  "_comment": "Minimal Comfy API-format workflow that the gizmo can submit. Replace this with YOUR own exported workflow — right-click background in Comfy → 'Save (API Format)'. Required: two LoadImage nodes (title them 'first' and 'last' for unambiguous matching) and one Seedance node. The gizmo patches the image filenames and the Seedance prompt/seed/resolution/duration/aspect automatically.",
+
+  "1": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "first frame"},
+    "inputs": {"image": "first.png", "upload": "image"}
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "last frame"},
+    "inputs": {"image": "last.png", "upload": "image"}
+  },
+  "3": {
+    "class_type": "ByteDanceSeedance2FirstLast",
+    "_meta": {"title": "Seedance 2.0"},
+    "inputs": {
+      "first_image":  ["1", 0],
+      "last_image":   ["2", 0],
+      "prompt":       "",
+      "resolution":   "480p",
+      "aspect_ratio": "adaptive",
+      "duration":     5,
+      "seed":         1232325143
+    }
+  },
+  "4": {
+    "class_type": "SaveVideo",
+    "_meta": {"title": "Save"},
+    "inputs": {
+      "video":           ["3", 0],
+      "filename_prefix": "seedance_nuke/"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Nuke
+*.nk.autosave
+*.autosave
+.nuke/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local outputs / caches
+output/
+outputs/
+cache/
+*.log
+*.tmp
+
+# Models / weights (too large for git)
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+weights/
+models/
+
+# Local config / secrets
+.env
+.env.local
+*.local.json

@@ -1,0 +1,101 @@
+Gizmo {
+ inputs 3
+ help "SeedanceVoid — three LOCAL AI tools in one node, each on its own tab:\n\n  • Animate     — Seedance 2.0 via a running ComfyUI session on this machine\n  • Inpaint     — Netflix VOID, run locally via predict_v2v.py (40GB+ VRAM)\n  • Auto-prompt — Ollama vision model on localhost:11434\n\nInputs:\n  0  first  : first keyframe (Animate)  OR  source clip (Inpaint)\n  1  last   : last keyframe  (Animate only)\n  2  mask   : binary mask    (Inpaint only) — auto-converted to naive quadmask\n"
+
+ addUserKnob {20 tab_animate l "Animate"}
+  addUserKnob {26 a_info l "" T "Submits an API-format workflow to a Comfy server running on this workstation. Export your working graph from Comfy → right-click → 'Save (API Format)' → point 'Workflow JSON' at the file. Two LoadImage nodes (title them 'first' / 'last' for unambiguous matching) and one Seedance node are auto-patched."}
+  addUserKnob {1 anim_comfy_url l "Comfy URL"}
+  anim_comfy_url "http://127.0.0.1:8188"
+  addUserKnob {2 anim_workflow l "Workflow JSON"}
+  addUserKnob {26 a_div1 l "" T " "}
+  addUserKnob {1 anim_prompt l "Prompt"}
+  addUserKnob {4 anim_resolution l "Resolution" M {480p 720p 1080p "" ""}}
+  addUserKnob {4 anim_aspect l "Aspect" M {adaptive 16:9 9:16 1:1 4:3 3:4 "" ""}}
+  addUserKnob {3 anim_duration l "Duration (s)"}
+  anim_duration 5
+  addUserKnob {3 anim_seed l "Seed"}
+  anim_seed 1232325143
+  addUserKnob {26 a_div2 l "" T " "}
+  addUserKnob {22 anim_btn_gen l "Generate animation" T "import SeedanceVoid_runner as r\nr.run_animate(nuke.thisNode())"}
+
+ addUserKnob {20 tab_inpaint l "Inpaint"}
+  addUserKnob {26 v_info l "" T "Netflix VOID local inference. Two backends share the same model+repo paths:\n  • Native (low-mem) — persistent helper daemon, in-process diffusion with fp8 / VAE tiling / CPU offload, auto-degrades on OOM. Best for 12-24GB VRAM.\n  • Subprocess (full) — invokes predict_v2v.py end-to-end. Needs 40GB+ VRAM.\n\nThe binary mask wired to input 2 becomes a single-channel VOID mask: 1.0=remove, 0.5=dilation ring, 0.0=keep. Full interaction-aware quadmasks need the upstream SAM2+SAM3 VLM-MASK-REASONER pipeline — out of scope."}
+  addUserKnob {4 void_backend l "Backend" M {"Native (low-mem)" "Subprocess (full)" "" ""}}
+  addUserKnob {6 void_auto_degrade l "Auto-degrade on OOM (Native only)" +STARTLINE}
+  void_auto_degrade true
+  addUserKnob {26 v_divB l "" T "  ---  Shared paths (both backends)  ---"}
+  addUserKnob {2 void_repo l "VOID source repo" t "Clone of github.com/Netflix/void-model — provides videox_fun (Native) and predict_v2v.py (Subprocess)"}
+  addUserKnob {2 void_cogvideox l "CogVideoX-Fun dir" t "Path to CogVideoX-Fun-V1.5-5b-InP folder"}
+  addUserKnob {2 void_ckpt l "void_pass1 .safetensors"}
+  addUserKnob {2 void_ckpt2 l "void_pass2 .safetensors" t "Only used if 2nd pass enabled"}
+  addUserKnob {6 void_second_pass l "Run 2nd pass (slower, better temporal stability)"}
+  addUserKnob {26 v_div1 l "" T "  ---  Native backend extras  ---"}
+  addUserKnob {2 void_daemon_python l "Daemon python.exe" t "python.exe of the venv with torch+CUDA+VOID requirements.txt"}
+  addUserKnob {2 void_daemon_repo l "void_lite location" t "Folder containing the 'void_lite' package — usually this gizmo's install dir"}
+  addUserKnob {26 v_div2 l "" T "  ---  Subprocess backend extras  ---"}
+  addUserKnob {2 void_python l "VOID python.exe" t "Same venv as Native is fine"}
+  addUserKnob {26 v_div3 l "" T " "}
+  addUserKnob {22 void_btn_gen l "Generate inpaint" T "import SeedanceVoid_runner as r\nr.run_inpaint(nuke.thisNode())"}
+  addUserKnob {22 void_btn_unload l "Unload model (Native)" -STARTLINE T "import SeedanceVoid_runner as r\nr.unload_native(nuke.thisNode())"}
+
+ addUserKnob {20 tab_prompt l "Auto-prompt"}
+  addUserKnob {26 g_info l "" T "Calls a local Ollama vision model. Default qwen2.5vl:7b — pull beforehand with 'ollama pull qwen2.5vl:7b'. Other vision models: llava:13b, gemma3:12b, minicpm-v."}
+  addUserKnob {1 oll_url l "Ollama URL"}
+  oll_url "http://127.0.0.1:11434"
+  addUserKnob {1 oll_model l "Model"}
+  oll_model "qwen2.5vl:7b"
+  addUserKnob {3 oll_duration_hint l "Duration hint (s)"}
+  oll_duration_hint 5
+  addUserKnob {26 g_div1 l "" T " "}
+  addUserKnob {22 oll_btn_gen l "Generate prompt" T "import SeedanceVoid_runner as r\nr.run_ollama(nuke.thisNode())"}
+  addUserKnob {22 oll_btn_to_anim l "→ copy to Animate" -STARTLINE T "n = nuke.thisNode()\nn['anim_prompt'].setValue(n['oll_output'].value())"}
+  addUserKnob {1 oll_output l "Generated"}
+
+ addUserKnob {20 tab_common l "Common"}
+  addUserKnob {2 out_dir l "Output dir" t "Where job folders and result mp4s are written. Empty = $NUKE_TEMP_DIR/seedance_void/"}
+  addUserKnob {26 c_div1 l "" T " "}
+  addUserKnob {22 btn_cancel l "Cancel current job" T "import SeedanceVoid_runner as r\nr.cancel(nuke.thisNode())"}
+  addUserKnob {22 btn_open l "Open output folder" -STARTLINE T "import SeedanceVoid_runner as r\nr.open_folder(nuke.thisNode())"}
+  addUserKnob {22 btn_clear l "Clear result" -STARTLINE T "import SeedanceVoid_runner as r\nr.clear_result(nuke.thisNode())"}
+  addUserKnob {26 c_div2 l "" T " "}
+  addUserKnob {1 status l "Status" +DISABLED}
+  status "idle"
+  addUserKnob {2 last_output l "Last output" +DISABLED}
+
+ Input {
+  inputs 0
+  name in_first
+  label first
+  xpos -300
+  ypos 0
+ }
+ Input {
+  inputs 0
+  name in_last
+  label last
+  number 1
+  xpos -150
+  ypos 0
+ }
+ Input {
+  inputs 0
+  name in_mask
+  label mask
+  number 2
+  xpos 0
+  ypos 0
+ }
+ Read {
+  inputs 0
+  name result_read
+  file ""
+  on_error black
+  xpos 150
+  ypos 100
+ }
+ Output {
+  name Output1
+  xpos 150
+  ypos 250
+ }
+end_group
